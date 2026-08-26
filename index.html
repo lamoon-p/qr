@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR from a link</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#111; --mut:#666; --line:#ddd; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#eee; --mut:#999; --line:#333; } }
+  body { background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif;
+         margin:0; min-height:100vh; display:grid; place-items:center; padding:2rem; }
+  main { width:min(28rem,100%); display:grid; gap:1rem; justify-items:center; }
+  h1 { font-size:1.1rem; font-weight:600; margin:0; color:var(--mut); }
+  input, button { font:inherit; width:100%; padding:.6rem .75rem; border-radius:.5rem;
+                  border:1px solid var(--line); background:var(--bg); color:var(--fg); }
+  button { cursor:pointer; }
+  button:disabled { opacity:.4; cursor:default; }
+  /* white quiet zone is part of the spec — keep it even in dark mode */
+  canvas { background:#fff; border-radius:.5rem; max-width:100%; height:auto;
+           image-rendering:pixelated; }
+  canvas[hidden] { display:none; }
+  p.msg { margin:0; min-height:1.5em; color:var(--mut); font-size:.875rem; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>QR from a link</h1>
+  <input id="link" type="url" inputmode="url" placeholder="https://example.com" autofocus>
+  <canvas id="canvas" width="512" height="512" hidden></canvas>
+  <p class="msg" id="msg"></p>
+  <button id="save" disabled>Download PNG</button>
+</main>
+
+<script src="qrcode.js"></script>
+<script>
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+const $link = document.getElementById('link');
+const $canvas = document.getElementById('canvas');
+const $msg = document.getElementById('msg');
+const $save = document.getElementById('save');
+const ctx = $canvas.getContext('2d');
+
+function draw(text) {
+  const qr = qrcode(0, 'M');           // 0 = smallest version that fits
+  qr.addData(text);
+  qr.make();
+
+  const n = qr.getModuleCount();
+  const margin = 4;                     // quiet zone, in modules — required by the spec
+  const cell = Math.max(1, Math.floor(512 / (n + margin * 2)));
+  const size = (n + margin * 2) * cell;
+
+  $canvas.width = $canvas.height = size;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#000';
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++)
+      if (qr.isDark(r, c))
+        ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+}
+
+function render() {
+  const text = $link.value.trim();
+  $canvas.hidden = !text;
+  $save.disabled = !text;
+  $msg.textContent = '';
+  if (!text) return;
+  try {
+    draw(text);
+  } catch (e) {
+    // only realistic failure is capacity overflow at ~2900 chars
+    $canvas.hidden = $save.disabled = true;
+    $msg.textContent = 'That link is too long to fit in a QR code.';
+  }
+}
+
+$link.addEventListener('input', render);
+$save.addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.download = 'qr.png';                // fixed name: never build a filename from user input
+  a.href = $canvas.toDataURL('image/png');
+  a.click();
+});
+render();
+</script>
+</body>
+</html>
