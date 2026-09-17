@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QR from a link</title>
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --fg:#111; --mut:#666; --line:#ddd; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#eee; --mut:#999; --line:#333; } }
+  :root { color-scheme: light dark; --bg:#fff; --fg:#111; --mut:#666; --line:#ddd; --accent:#2f6f4e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111; --fg:#eee; --mut:#999; --line:#333; --accent:#7fc4a0; } }
   body { background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif;
          margin:0; min-height:100vh; display:grid; place-items:center; padding:2rem; }
   main { width:min(28rem,100%); display:grid; gap:1rem; justify-items:center; }
@@ -15,6 +15,7 @@
                   border:1px solid var(--line); background:var(--bg); color:var(--fg); }
   button { cursor:pointer; }
   button:disabled { opacity:.4; cursor:default; }
+  #save:not([disabled]) { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   /* white quiet zone is part of the spec — keep it even in dark mode */
   canvas { background:#fff; border-radius:.5rem; max-width:100%; height:auto;
            image-rendering:pixelated; }
